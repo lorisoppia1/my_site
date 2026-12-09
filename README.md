@@ -31,8 +31,9 @@ quindi il contatore non si azzera.
 
 ## File
 
-- `app.py`: app Flask, collegamento al database, modello e pagina `/`
-- `templates/index.html`: la pagina Hello World
+- `app.py`: app Flask, collegamento al database, modello e pagine `/` e `/random`
+- `templates/index.html`: la pagina Hello World, con il bottone "Random"
+- `templates/random.html`: il generatore di sequenze casuali
 - `requirements.txt`: le dipendenze
 - `railway.toml`: il comando di avvio su Railway (`gunicorn app:app`)
 - `.python-version`: la versione di Python

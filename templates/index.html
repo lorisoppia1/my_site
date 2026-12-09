@@ -9,6 +9,8 @@
     body {
       margin: 0;
       min-height: 100vh;
+      /* sui telefoni esclude la barra degli indirizzi del browser */
+      min-height: 100svh;
       display: grid;
       place-items: center;
       font-family: system-ui, sans-serif;
@@ -17,12 +19,33 @@
     }
 
     main {
+      padding: 1rem;
       text-align: center;
     }
 
     h1 {
-      font-size: 3rem;
+      font-size: clamp(2rem, 10vw, 3rem);
       margin-bottom: 0.5rem;
+    }
+
+    .bottone {
+      display: inline-block;
+      margin-top: 1rem;
+      padding: 0.8rem 2rem;
+      border-radius: 0.5rem;
+      background: #222;
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .bottone:hover {
+      background: #444;
+    }
+
+    .bottone:active {
+      background: #000;
     }
   </style>
 </head>
@@ -31,6 +54,7 @@
   <main>
     <h1>Hello World!!!</h1>
     <p>Questa pagina è stata visitata <strong>{{ visite }}</strong> {{ "volta" if visite == 1 else "volte" }}.</p>
+    <a class="bottone" href="{{ url_for('pagina_random') }}">Random</a>
   </main>
 </body>
 
