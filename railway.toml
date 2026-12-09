@@ -1,0 +1,4 @@
+# Configurazione letta da Railway a ogni deploy.
+# Gunicorn usa da solo la porta che Railway gli passa nella variabile PORT.
+[deploy]
+startCommand = "gunicorn app:app"

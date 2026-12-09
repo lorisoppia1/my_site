@@ -1,0 +1,13 @@
+# Ambiente virtuale
+.venv/
+venv/
+
+# File compilati di Python
+__pycache__/
+*.pyc
+
+# Database SQLite locale (Flask-SQLAlchemy lo crea in instance/)
+instance/
+
+# Variabili d'ambiente e segreti
+.env
