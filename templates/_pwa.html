@@ -1,0 +1,12 @@
+{# Tag per installare il sito come app (PWA). Va incluso nell'<head> di ogni pagina. #}
+<link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+<meta name="theme-color" content="#f5f5f5">
+<link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
+{# Nome sotto l'icona su iPhone: senza, iOS userebbe il <title> della pagina #}
+<meta name="apple-mobile-web-app-title" content="Mio Sito">
+<script>
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("{{ url_for('service_worker') }}");
+  }
+</script>

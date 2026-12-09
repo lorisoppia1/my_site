@@ -78,6 +78,13 @@ def index():
     return render_template("index.html", visite=contatore.visite)
 
 
+@app.route("/sw.js")
+def service_worker():
+    # Il service worker della PWA sta in static/, ma va servito dalla radice:
+    # da /static/sw.js controllerebbe solo le pagine sotto /static/
+    return app.send_static_file("sw.js")
+
+
 # Limiti della pagina /random, per evitare richieste enormi
 MAX_SEQUENZE = 100
 MAX_NUMERI = 100

@@ -39,13 +39,28 @@ Se l'ultima estrazione uscita è già salvata, il sito non viene nemmeno contatt
 Il sito ha 30 minuti dall'estrazione per pubblicare i numeri
 (`MARGINE_PUBBLICAZIONE` in `million_day.py`).
 
+## App sul telefono (PWA)
+
+Il sito si può installare come app ("Mio Sito"): l'icona apre la home `/` a
+schermo intero, senza la barra del browser. Serve l'indirizzo HTTPS di Railway.
+
+- **Android (Chrome):** banner "Installa app", oppure menu ⋮ → *Installa app*.
+- **iPhone (Safari):** tasto Condividi → *Aggiungi alla schermata Home*.
+
+Non c'è niente in cache: senza connessione il browser mostra il normale errore di rete.
+Le icone in `static/icons/` sono PNG già pronti.
+
 ## File
 
-- `app.py`: app Flask, collegamento al database, modelli e pagine `/`, `/random` e `/million`
+- `app.py`: app Flask, collegamento al database, modelli e pagine `/`, `/random`, `/million` e `/sw.js`
 - `million_day.py`: scarica e legge l'archivio delle estrazioni da milliondaylotto.it
 - `templates/index.html`: la pagina Hello World, con i bottoni "Random" e "Million"
 - `templates/random.html`: il generatore di sequenze casuali
 - `templates/million.html`: le ultime estrazioni MillionDay e il bottone "Aggiorna"
+- `templates/_pwa.html`: i tag della PWA, inclusi nell'`<head>` di ogni pagina
+- `static/manifest.webmanifest`: nome, icone e colori dell'app installata
+- `static/sw.js`: il service worker, servito dalla radice come `/sw.js`
+- `static/icons/`: le icone dell'app
 - `requirements.txt`: le dipendenze
 - `railway.toml`: il comando di avvio su Railway (`gunicorn app:app`)
 - `.python-version`: la versione di Python
