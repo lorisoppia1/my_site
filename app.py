@@ -1,8 +1,13 @@
 import os
 import random
+from datetime import date
 
-from flask import Flask, render_template, request
+import requests
+from flask import Flask, redirect, render_template, request, url_for
 from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy.exc import IntegrityError
+
+import million_day
 
 
 def database_url():
@@ -27,6 +32,32 @@ db = SQLAlchemy(app)
 class Contatore(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     visite = db.Column(db.Integer, nullable=False, default=0)
+
+
+class Estrazione(db.Model):
+    """Un'estrazione del MillionDay: 2 al giorno, alle 13:00 e alle 20:30."""
+
+    id = db.Column(db.Integer, primary_key=True)
+    data = db.Column(db.Date, nullable=False)
+    ora = db.Column(db.Time, nullable=False)
+    concorso = db.Column(db.Integer, nullable=False)  # riparte da 1 ogni anno
+    n1 = db.Column(db.Integer, nullable=False)
+    n2 = db.Column(db.Integer, nullable=False)
+    n3 = db.Column(db.Integer, nullable=False)
+    n4 = db.Column(db.Integer, nullable=False)
+    n5 = db.Column(db.Integer, nullable=False)
+
+    # La stessa estrazione non può essere salvata due volte
+    __table_args__ = (db.UniqueConstraint("data", "ora"),)
+
+    # Permette di leggere e scrivere i 5 numeri come lista: Estrazione(numeri=[...])
+    @property
+    def numeri(self):
+        return [self.n1, self.n2, self.n3, self.n4, self.n5]
+
+    @numeri.setter
+    def numeri(self, valori):
+        self.n1, self.n2, self.n3, self.n4, self.n5 = valori
 
 
 # All'avvio crea le tabelle mancanti e la riga del contatore.
@@ -105,3 +136,89 @@ def controlla_parametri(quante, numeri, minimo, massimo):
             f"non bastano per sequenze da {numeri} numeri senza ripetizioni."
         )
     return None
+
+
+MESI = (
+    "gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno",
+    "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre",
+)
+
+
+@app.template_filter("data_italiana")
+def data_italiana(giorno):
+    """Nei template: {{ estrazione.data | data_italiana }} → "8 dicembre 2026"."""
+    return f"{giorno.day} {MESI[giorno.month - 1]} {giorno.year}"
+
+
+def ultime_estrazioni(quante):
+    """Le estrazioni salvate più recenti, dalla più nuova."""
+    return db.session.scalars(
+        db.select(Estrazione)
+        .order_by(Estrazione.data.desc(), Estrazione.ora.desc())
+        .limit(quante)
+    ).all()
+
+
+def aggiornata_a(ultima, attesa):
+    """True se l'ultima estrazione salvata è quella che il sito dovrebbe già mostrare."""
+    return ultima is not None and (ultima.data, ultima.ora) >= attesa
+
+
+@app.route("/million")
+def pagina_million():
+    estrazioni = ultime_estrazioni(10)
+    attesa = million_day.ultima_estrazione_attesa(million_day.adesso_in_italia())
+    return render_template(
+        "million.html",
+        estrazioni=estrazioni,
+        aggiornato=aggiornata_a(estrazioni[0] if estrazioni else None, attesa),
+        # Esito del clic su "Aggiorna": arriva nell'URL dopo il redirect
+        nuove=request.args.get("nuove", type=int),
+        errore="errore" in request.args,
+    )
+
+
+@app.post("/million/aggiorna")
+def aggiorna_million():
+    ultime = ultime_estrazioni(1)
+    ultima = ultime[0] if ultime else None
+    attesa = million_day.ultima_estrazione_attesa(million_day.adesso_in_italia())
+    if aggiornata_a(ultima, attesa):
+        # Non può esserci niente di nuovo: inutile interrogare il sito
+        return redirect(url_for("pagina_million", nuove=0), code=303)
+
+    # Di solito basta l'anno in corso; a Capodanno serve anche quello prima
+    data_attesa = attesa[0]
+    primo_anno = ultima.data.year if ultima else data_attesa.year
+    try:
+        lette = [
+            estrazione
+            for anno in range(primo_anno, data_attesa.year + 1)
+            for estrazione in million_day.scarica_anno(anno)
+        ]
+    except (requests.RequestException, ValueError):
+        app.logger.exception("Aggiornamento MillionDay non riuscito")
+        return redirect(url_for("pagina_million", errore=1), code=303)
+
+    # La pagina contiene tutto l'anno: salviamo solo le estrazioni che mancano
+    gia_salvate = {
+        (riga.data, riga.ora)
+        for riga in db.session.execute(
+            db.select(Estrazione.data, Estrazione.ora).where(
+                Estrazione.data >= date(primo_anno, 1, 1)
+            )
+        )
+    }
+    nuove = [
+        Estrazione(data=e.data, ora=e.ora, concorso=e.concorso, numeri=e.numeri)
+        for e in lette
+        if (e.data, e.ora) not in gia_salvate
+    ]
+    db.session.add_all(nuove)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        # Due clic quasi insieme: l'altro le ha già salvate
+        db.session.rollback()
+        nuove = []
+    return redirect(url_for("pagina_million", nuove=len(nuove)), code=303)

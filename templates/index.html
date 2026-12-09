@@ -28,9 +28,14 @@
       margin-bottom: 0.5rem;
     }
 
-    .bottone {
-      display: inline-block;
+    /* I bottoni stanno uno sotto l'altro e sono larghi uguali */
+    .bottoni {
+      display: inline-grid;
+      gap: 0.75rem;
       margin-top: 1rem;
+    }
+
+    .bottone {
       padding: 0.8rem 2rem;
       border-radius: 0.5rem;
       background: #222;
@@ -54,7 +59,10 @@
   <main>
     <h1>Hello World!!!</h1>
     <p>Questa pagina è stata visitata <strong>{{ visite }}</strong> {{ "volta" if visite == 1 else "volte" }}.</p>
-    <a class="bottone" href="{{ url_for('pagina_random') }}">Random</a>
+    <nav class="bottoni">
+      <a class="bottone" href="{{ url_for('pagina_random') }}">Random</a>
+      <a class="bottone" href="{{ url_for('pagina_million') }}">Million</a>
+    </nav>
   </main>
 </body>
 

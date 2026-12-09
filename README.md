@@ -29,11 +29,23 @@ Poi apri http://127.0.0.1:5000. Il database locale è in `instance/locale.db`.
 Ogni push su `main` fa un nuovo deploy. I dati restano nel servizio PostgreSQL,
 quindi il contatore non si azzera.
 
+## Estrazioni MillionDay
+
+La pagina `/million` mostra le ultime 10 estrazioni salvate nel database.
+Il bottone "Aggiorna" scarica l'archivio dell'anno da
+`https://milliondaylotto.it/archivio/<anno>` e salva solo le estrazioni mancanti:
+la prima volta tutte, poi quelle nuove (2 al giorno, alle 13:00 e alle 20:30).
+Se l'ultima estrazione uscita è già salvata, il sito non viene nemmeno contattato.
+Il sito ha 30 minuti dall'estrazione per pubblicare i numeri
+(`MARGINE_PUBBLICAZIONE` in `million_day.py`).
+
 ## File
 
-- `app.py`: app Flask, collegamento al database, modello e pagine `/` e `/random`
-- `templates/index.html`: la pagina Hello World, con il bottone "Random"
+- `app.py`: app Flask, collegamento al database, modelli e pagine `/`, `/random` e `/million`
+- `million_day.py`: scarica e legge l'archivio delle estrazioni da milliondaylotto.it
+- `templates/index.html`: la pagina Hello World, con i bottoni "Random" e "Million"
 - `templates/random.html`: il generatore di sequenze casuali
+- `templates/million.html`: le ultime estrazioni MillionDay e il bottone "Aggiorna"
 - `requirements.txt`: le dipendenze
 - `railway.toml`: il comando di avvio su Railway (`gunicorn app:app`)
 - `.python-version`: la versione di Python

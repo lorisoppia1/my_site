@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Million Day</title>
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: #f5f5f5;
+      color: #222;
+    }
+
+    main {
+      max-width: 40rem;
+      margin: 0 auto;
+      padding: 1rem;
+    }
+
+    .home {
+      display: inline-block;
+      padding: 0.5rem 0;
+      color: inherit;
+    }
+
+    h1 {
+      font-size: clamp(1.8rem, 7vw, 2.5rem);
+      margin: 0.25rem 0 1rem;
+    }
+
+    h2 {
+      font-size: 1.2rem;
+      margin: 2rem 0 0.75rem;
+    }
+
+    .stato {
+      display: inline-block;
+      margin: 0;
+      padding: 0.4rem 0.9rem;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .stato.ok {
+      background: #e3f4e8;
+      color: #17663a;
+    }
+
+    .stato.da-aggiornare {
+      background: #fff1db;
+      color: #8a5300;
+    }
+
+    .stato.in-corso {
+      background: #e8e8e8;
+      color: #444;
+    }
+
+    .messaggio {
+      margin: 0.75rem 0 0;
+    }
+
+    .messaggio.errore {
+      padding: 0.75rem;
+      border-radius: 0.5rem;
+      background: #fdecee;
+      color: #b00020;
+      font-weight: 600;
+    }
+
+    button {
+      width: 100%;
+      min-height: 3rem;
+      margin-top: 1rem;
+      font: inherit;
+      font-size: 1.1rem;
+      font-weight: 600;
+      border: 0;
+      border-radius: 0.5rem;
+      background: #222;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #444;
+    }
+
+    button:active {
+      background: #000;
+    }
+
+    button:disabled {
+      background: #888;
+      cursor: wait;
+    }
+
+    @media (min-width: 36rem) {
+      main {
+        padding: 2rem 1rem;
+      }
+
+      button {
+        width: auto;
+        padding: 0 2rem;
+      }
+    }
+
+    .estrazioni {
+      display: grid;
+      gap: 0.6rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .estrazioni li {
+      display: grid;
+      gap: 0.5rem;
+      padding: 0.75rem;
+      border-radius: 0.6rem;
+      background: #fff;
+      box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+    }
+
+    .quando {
+      color: #555;
+    }
+
+    .numeri {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .numeri span {
+      min-width: 2.5rem;
+      padding: 0.45rem 0.5rem;
+      text-align: center;
+      border-radius: 999px;
+      background: #eee;
+      font-size: 1.05rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .vuoto {
+      color: #555;
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+    <a class="home" href="{{ url_for('index') }}">← Home</a>
+    <h1>Million Day</h1>
+
+    {% if aggiornato %}
+      <p id="stato" class="stato ok">Aggiornato</p>
+    {% elif estrazioni %}
+      <p id="stato" class="stato da-aggiornare">Non aggiornato</p>
+    {% else %}
+      <p id="stato" class="stato da-aggiornare">Nessuna estrazione salvata</p>
+    {% endif %}
+
+    {% if errore %}
+      <p class="messaggio errore">Non sono riuscito a leggere il sito delle estrazioni: riprova più tardi.</p>
+    {% elif nuove == 1 %}
+      <p class="messaggio">Salvata 1 nuova estrazione.</p>
+    {% elif nuove %}
+      <p class="messaggio">Salvate {{ nuove }} nuove estrazioni.</p>
+    {% elif nuove == 0 and not aggiornato %}
+      <p class="messaggio">Il sito non ha ancora pubblicato l'ultima estrazione: riprova tra qualche minuto.</p>
+    {% endif %}
+
+    <form id="aggiorna" method="post" action="{{ url_for('aggiorna_million') }}">
+      <button type="submit">Aggiorna</button>
+    </form>
+
+    <h2>Ultime estrazioni</h2>
+    {% if estrazioni %}
+      <ul class="estrazioni">
+        {% for estrazione in estrazioni %}
+          <li>
+            <span class="quando">{{ estrazione.data | data_italiana }}, ore {{ estrazione.ora.strftime("%H:%M") }}</span>
+            <div class="numeri">
+              {% for n in estrazione.numeri %}<span>{{ n }}</span>{% endfor %}
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="vuoto">Clicca "Aggiorna" per scaricare le estrazioni.</p>
+    {% endif %}
+  </main>
+
+  <script>
+    // Il primo download richiede qualche secondo: lo segnaliamo subito
+    const form = document.getElementById("aggiorna");
+    form.addEventListener("submit", () => {
+      const stato = document.getElementById("stato");
+      stato.textContent = "Aggiornamento in corso...";
+      stato.className = "stato in-corso";
+      document.querySelectorAll(".messaggio").forEach((messaggio) => messaggio.remove());
+      form.querySelector("button").disabled = true; // evita il doppio clic
+    });
+
+    // Tornando indietro col browser la pagina può ricomparire ancora
+    // "in corso" dalla cache: in quel caso la ricarichiamo
+    window.addEventListener("pageshow", (evento) => {
+      if (evento.persisted) location.reload();
+    });
+  </script>
+</body>
+
+</html>
